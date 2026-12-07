@@ -535,3 +535,4 @@ ul, ol { list-style: none; }
 
 /* Bloc contact : texte d'intro centré verticalement */
 @media (min-width: 901px) { .cta-info { align-self: center; position: static; } }
+.field[hidden] { display: none; }

@@ -73,7 +73,7 @@
             <address><strong>SANOHE</strong>5 Rue Gustave Eiffel<br>77220 Tournan-en-Brie</address>
           </div>
           <!-- Formulaire : envoi configuré par data-endpoint (service ou script) ; sans endpoint, repli par e-mail (data-mailto) -->
-          <form class="form" id="contact-form" novalidate aria-labelledby="form-title" data-endpoint="" data-mailto="contact@sanohe.fr">
+          <form class="form" id="contact-form" novalidate aria-labelledby="form-title" data-endpoint="envoyer.php" data-mailto="contact@sanohe.fr">
             <h2 class="form-title" id="form-title">Envoyez-nous un message</h2>
             <div class="field-row">
               <div class="field">
@@ -102,6 +102,12 @@
               <label for="f-msg">Message <span aria-hidden="true">*</span></label>
               <textarea id="f-msg" name="message" rows="5" required aria-describedby="e-msg"></textarea>
               <p class="err" id="e-msg" hidden></p>
+            </div>
+            <div class="field" id="cap-wrap" hidden>
+              <label for="f-cap"><span id="cap-q">Question anti-spam</span> <span aria-hidden="true">*</span></label>
+              <input id="f-cap" name="captcha_reponse" type="text" inputmode="numeric" autocomplete="off" aria-describedby="e-cap">
+              <input type="hidden" name="captcha_ts" id="cap-ts"><input type="hidden" name="captcha_sig" id="cap-sig">
+              <p class="err" id="e-cap" hidden></p>
             </div>
             <div class="hp" aria-hidden="true"><label>Ne pas remplir <input name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
             <div class="field">

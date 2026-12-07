@@ -77,6 +77,7 @@ if (form) {
     telephone:    { id: 'f-tel',  err: 'e-tel',  msg: 'Indiquez un numéro de téléphone valide.',                  ok: (v) => { const d = v.replace(/\D/g, ''); return d.length >= 8 && d.length <= 15; } },
     email:        { id: 'f-mail', err: 'e-mail', msg: 'Indiquez une adresse e-mail valide.',                      ok: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) },
     message:      { id: 'f-msg',  err: 'e-msg',  msg: 'Écrivez votre message.',                                   ok: (v) => v.trim().length >= 5 },
+    captcha:      { id: 'f-cap', err: 'e-cap', msg: 'Répondez à la question anti-spam.',                       ok: (v) => document.getElementById('cap-wrap').hidden || v.trim() !== '' },
     consentement: { id: 'f-ok',   err: 'e-ok',   msg: 'Veuillez accepter pour que nous puissions vous répondre.', ok: (_, el) => el.checked },
   };
   const setErr = (r, msg) => {
@@ -91,6 +92,22 @@ if (form) {
     ['input', 'change'].forEach((ev) => el.addEventListener(ev, () => { if (el.getAttribute('aria-invalid')) check(r); }));
   });
   const say = (text, kind) => { status.textContent = text; status.className = 'form-status' + (kind ? ' is-' + kind : ''); };
+  /* Captcha : question de calcul fournie par le serveur (affichée seulement si l'envoi par script est actif) */
+  const loadCaptcha = async () => {
+    const endpoint = (form.dataset.endpoint || '').trim();
+    if (!endpoint) return;
+    try {
+      const res = await fetch(endpoint + '?captcha=1', { cache: 'no-store' });
+      if (!res.ok) throw new Error(res.status);
+      const c = await res.json();
+      document.getElementById('cap-q').textContent = c.question;
+      document.getElementById('cap-ts').value = c.ts;
+      document.getElementById('cap-sig').value = c.sig;
+      document.getElementById('f-cap').value = '';
+      document.getElementById('cap-wrap').hidden = false;
+    } catch (err) { /* sans serveur PHP : champ masqué, repli e-mail */ }
+  };
+  loadCaptcha();
   const busy = (on) => { btn.disabled = on; label.textContent = on ? 'Envoi en cours…' : 'Envoyer le message'; };
 
   form.addEventListener('submit', async (e) => {
@@ -108,10 +125,14 @@ if (form) {
       busy(true);
       try {
         const res = await fetch(endpoint, { method: 'POST', headers: { Accept: 'application/json' }, body: data });
-        if (!res.ok) throw new Error(res.status);
-        say('Merci, votre message a bien été envoyé.', 'ok'); form.reset();
+        if (!res.ok) {
+          let m = ''; try { m = (await res.json()).message || ''; } catch (_) {}
+          const e = new Error(m); e.http = res.status; throw e;
+        }
+        say('Merci, votre message a bien été envoyé.', 'ok'); form.reset(); loadCaptcha();
       } catch (err) {
-        say("L'envoi a échoué. Réessayez, ou appelez-nous au " + PHONE + '.', 'error');
+        if (err.http === 422 && err.message) { say(err.message, 'error'); loadCaptcha(); }
+        else say("L'envoi a échoué. Réessayez, ou appelez-nous au " + PHONE + '.', 'error');
       } finally { busy(false); }
       return;
     }
